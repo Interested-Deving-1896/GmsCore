@@ -46,3 +46,29 @@ This is a source-level baseline for the runtime/build/compiler agnosticism migra
 ## Explicit non-claims
 
 This inventory does not claim a module has been extracted, that any non-Android adapter exists, that an alternate compiler or build frontend has passed, or that MicroG has been built, signed, published, installed or runtime-tested on Linux/BDFS, Windows, BSD or macOS.
+
+
+## Follow-up protocol-source audit (2026-12-02)
+
+The repository tree contains a dedicated `play-services-core-proto/src/main/proto/` source set with 23 checked-in Protocol Buffers definitions (including the CryptAuth and location-sharing subdirectories). The module build applies the Kotlin/JVM and Square Wire plugins, generates Kotlin bindings under the Gradle build directory, and declares both `wire-runtime` and `wire-grpc-client`.
+
+This yields a useful but deliberately narrow distinction:
+
+- The checked-in `.proto` files are language-neutral interface-definition inputs and are a stronger candidate for an authoritative cross-language contract than generated Kotlin classes.
+- The current implementation/build of the module is still tied to Gradle, Kotlin/JVM, Square Wire code generation/runtime and JVM 8 outputs.
+- The module is not itself an operating-system service, and the protocol definitions do not prove that any MicroG capability has a native non-Android implementation.
+- The schema set includes service-specific protocol models; it must not automatically be relabelled as a stable public MicroG-native API. Compatibility, ownership, licensing/provenance and intended consumers need to be documented per schema before exposing it externally.
+
+### Safe next step
+
+Treat the checked-in Protocol Buffers definitions as a candidate source contract, not as an extracted portable core. Before moving or changing them:
+
+1. enumerate every `import`, package, service and custom option across all 23 definitions;
+2. build the complete schema import/dependency graph and verify all imported sources are present and correctly licensed;
+3. pin the Protocol Buffers language/edition and define compatibility rules for field numbers, reserved identifiers, unknown fields and service evolution;
+4. generate at least two independently consumed language bindings from the same pinned schema inputs, with reproducibility checks;
+5. compare generated outputs and wire-level conformance vectors across implementations;
+6. prove an independent build frontend can consume the same schema inputs without requiring the root Android Gradle build;
+7. keep generated bindings as derived artifacts and preserve existing Android behavior through regression tests.
+
+No source extraction, schema rewrite, new public API promise, or second compiler/build frontend is claimed by this audit. This is the narrowest evidenced path toward language/build-system independence without prematurely moving Android-bound implementation code.
