@@ -131,7 +131,6 @@ The exact first slice must be selected from a dependency audit of the current so
 - Treating a container/VM as a native adapter.
 - Claiming cross-platform support based only on a successful build.
 
-
 ## Build-system and compiler independence
 
 Runtime portability is only one axis. MicroG must also avoid making its reusable capability layer inseparable from one build system, compiler, language plugin, code generator or build-host image.
@@ -150,11 +149,17 @@ Every component's qualification record should include source language and langua
 
 A component is not build-system-agnostic merely because Gradle can invoke another tool, and it is not compiler-agnostic merely because it compiles once. The same pinned source and declared inputs must pass independent frontend/compiler lanes with equivalent tests and compatible artifacts. Where multiple implementations are used, shared contract tests and cross-implementation vectors are required.
 
+### Initial source/build audit
+
+The first source-level baseline is recorded in [GmsCore module and dependency inventory](GMSCORE-MODULE-DEPENDENCY-INVENTORY.md). The inspected tree confirms a large Android/Gradle multi-project build. The main `play-services-core` application is strongly Android-bound; `play-services-tasks` is an Android library; and `play-services-core-proto` is a Kotlin/JVM + Wire-generated module that may warrant a protocol-boundary audit but is not yet a portable or runtime-independent component. Root versioning also invokes Git commands and optional modules depend on `local.properties` flags.
+
+This audit is a starting point, not a complete dependency closure. No source extraction is approved by the audit alone. The protocol/model candidate must first pass source/import inspection, transitive dependency tracing, generated-code review and compatibility testing.
+
 ### Revised first implementation sequence
 
-1. Audit the actual GmsCore source tree, module graph, transitive dependencies, generated sources, compiler plugins, Android Gradle Plugin usage and build-time code generation. Do not select an extraction candidate by package name alone.
-2. Identify a deterministic, low-coupling capability/model slice and document its language/runtime/toolchain dependencies.
-3. Extract the slice behind a language-neutral versioned contract. Keep Android-facing wrappers and behavior unchanged.
+1. Complete source/import and transitive dependency analysis for the candidate protocol/model slice; document language/runtime/toolchain dependencies.
+2. Identify a deterministic, low-coupling capability/model slice and define its language-neutral versioned contract.
+3. Extract the slice only after dependency evidence supports it. Keep Android-facing wrappers and behavior unchanged.
 4. Establish one minimal, independently testable implementation first; then prove a second build frontend and (where applicable) a second conforming compiler can build/test it from the same pinned inputs.
 5. Add dependency-boundary checks that prevent Android SDK/AndroidX and build-tool APIs from entering the neutral implementation.
 6. Add a second runtime/platform adapter only for a concrete host use case, with permission, lifecycle, security and end-to-end acceptance tests.
