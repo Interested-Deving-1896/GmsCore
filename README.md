@@ -10,7 +10,7 @@ _Description pending._
 ## Architecture
 
 <!-- AI:start:architecture -->
-_Architecture documentation pending._
+MicroG is being evolved toward a platform-neutral capability core with explicit operating-system adapters. Android remains the first-class compatibility adapter; native non-Android capabilities are introduced only when independently implemented and qualified. See [Runtime-agnostic MicroG architecture](docs/architecture/runtime-agnostic-microg.md) for the design, migration stages, capability states and engineering controls.
 <!-- AI:end:architecture -->
 
 ## Install
