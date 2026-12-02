@@ -130,3 +130,33 @@ The exact first slice must be selected from a dependency audit of the current so
 - Reimplementing the entire Android framework or all Play Services APIs in one step.
 - Treating a container/VM as a native adapter.
 - Claiming cross-platform support based only on a successful build.
+
+
+## Build-system and compiler independence
+
+Runtime portability is only one axis. MicroG must also avoid making its reusable capability layer inseparable from one build system, compiler, language plugin, code generator or build-host image.
+
+Treat these as separately qualified dimensions:
+
+1. **Build-system independence:** the neutral component has a documented source manifest, dependency lock/provenance inputs, test contract and artifact contract that can be consumed by more than one build frontend. Gradle remains the current Android build orchestrator and may be the first frontend; it must not become a required runtime dependency or the only way to build the neutral component. Add independent build frontends only when they can reproduce the same declared inputs and outputs.
+2. **Compiler independence:** source and interfaces must use documented language-standard features rather than undocumented compiler behavior or vendor extensions. Each implementation declares its language version, compiler family/version, target ABI and supported output formats. Qualify at least two independent conforming compiler implementations where the language ecosystem permits it. Compiler independence does not mean one binary can be produced without a compiler, nor that arbitrary languages share one executable.
+3. **Language independence:** cross-component contracts are defined in language-neutral schemas/protocols (for example versioned JSON/CBOR or a carefully governed IDL). Generated bindings are derived artifacts, never the sole authoritative contract. A capability may have implementations in different languages when a target/runtime needs it; parity tests must prove equivalent observable behavior.
+4. **Build-host independence:** builds must not depend on a developer workstation layout, globally installed SDK, implicit environment variables, mutable network downloads or ambient credentials. Pin toolchains and dependencies, support offline/reproducible builds where feasible, and record provenance for every artifact.
+5. **Runtime independence:** each implementation declares its required execution runtime separately from its build toolchain. A compiler or build system must not be mistaken for a runtime adapter.
+
+### Build and compiler qualification
+
+Every component's qualification record should include source language and language-standard version; compiler implementation, version, target triple and relevant flags; build frontend and version; declared dependencies and lock/provenance references; build-host requirements and offline-mode support; runtime/ABI requirements and selected platform adapter; reproducibility result, artifact digest and test evidence.
+
+A component is not build-system-agnostic merely because Gradle can invoke another tool, and it is not compiler-agnostic merely because it compiles once. The same pinned source and declared inputs must pass independent frontend/compiler lanes with equivalent tests and compatible artifacts. Where multiple implementations are used, shared contract tests and cross-implementation vectors are required.
+
+### Revised first implementation sequence
+
+1. Audit the actual GmsCore source tree, module graph, transitive dependencies, generated sources, compiler plugins, Android Gradle Plugin usage and build-time code generation. Do not select an extraction candidate by package name alone.
+2. Identify a deterministic, low-coupling capability/model slice and document its language/runtime/toolchain dependencies.
+3. Extract the slice behind a language-neutral versioned contract. Keep Android-facing wrappers and behavior unchanged.
+4. Establish one minimal, independently testable implementation first; then prove a second build frontend and (where applicable) a second conforming compiler can build/test it from the same pinned inputs.
+5. Add dependency-boundary checks that prevent Android SDK/AndroidX and build-tool APIs from entering the neutral implementation.
+6. Add a second runtime/platform adapter only for a concrete host use case, with permission, lifecycle, security and end-to-end acceptance tests.
+
+The existing plain-JVM milestone is a safe first isolation test, not the final definition of runtime independence. A JVM-only core is still JVM-dependent. The long-term architecture must permit independently implemented capability services and language bindings on non-JVM runtimes without requiring the Android app runtime or Gradle at execution time.
